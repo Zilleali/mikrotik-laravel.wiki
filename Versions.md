@@ -4,8 +4,7 @@ All released versions of `zilleali/mikrotik-laravel`.
 
 | Version | Release Date | Highlights | Install |
 |---|---|---|---|
-| [v1.2.1](v1.2.1) | 2026-05-20 | Security fixes | `^1.2.1` |
-| [v1.2.0](v1.2.0) | 2026-05-19 | 10 ISP managers | `^1.2.0` |
+| [v1.2.0](v1.2.0) | 2026-05-19 | 10 ISP managers + security fixes | `^1.2.0` |
 | [v1.1.0](v1.1.0) | 2026-05-18 | SSL, Bridge, Pool | `^1.1.0` |
 | [v1.0.0](v1.0.0) | 2026-05-16 | Initial release | `^1.0.0` |
 
