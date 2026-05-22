@@ -3,6 +3,10 @@
 Full version history of `zilleali/mikrotik-laravel`.
 
 ---
+## v1.3.0 — 2026-05-22
+- fix: Laravel 13 compatibility — illuminate/support ^13.0
+- fix: orchestra/testbench ^11.0 support
+- fix: CI matrix — PHP 8.3 / Laravel 13 test job
 
 ## v1.2.0 — 2026-05-19
 
