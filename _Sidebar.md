@@ -11,7 +11,8 @@
 
 ### 📦 Versions
 - [All Versions](Versions)
-- [v1.2.0 — Latest](v1.2.0)
+- [v1.3.0 — Latest](v1.3.0)
+- [v1.2.0](v1.2.0)
 - [v1.1.0](v1.1.0)
 - [v1.0.0](v1.0.0)
 
