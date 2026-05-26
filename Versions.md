@@ -4,6 +4,7 @@ All released versions of `zilleali/mikrotik-laravel`.
 
 | Version | Release Date | Highlights | Install |
 |---|---|---|---|
+| [v1.4.0](v1.4.0) | 2026-05-26 | PHPStan + Better Exceptions | `^1.4.0` |
 | [v1.3.0](v1.3.0) | 2026-05-22 | Laravel 13 support | `^1.3.0` |
 | [v1.2.0](v1.2.0) | 2026-05-19 | 10 ISP managers | `^1.2.0` |
 | [v1.1.0](v1.1.0) | 2026-05-18 | SSL, Bridge, Pool | `^1.1.0` |
