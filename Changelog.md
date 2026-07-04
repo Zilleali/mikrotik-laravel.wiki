@@ -3,6 +3,121 @@
 Full version history of `zilleali/mikrotik-laravel`.
 
 ---
+
+## [1.7.0] — 2026-07-04
+
+### Added
+
+#### MikrotikFake — Test Helper
+
+- `MikrotikFake::fake()` — swaps the Laravel container binding; no real router needed in tests
+- `forCommand(command, rows)` — pre-load responses keyed by RouterOS command path
+- `forStream(command, rows)` — pre-load rows for Generator-based streaming methods
+- `assertQueried(command)` — assert a command was sent to the router
+- `assertNotQueried(command)` — assert a command was NOT sent
+- `assertQueryCount(int)` — assert total number of commands sent
+- `recordedQueries()` — full ordered list of commands sent during the test
+- `FakeRouterosClient` — internal fake socket client; no TCP connection opened
+
+#### Laravel Pulse Card
+
+- `RouterHealthRecorder` — records CPU%, memory%, API latency, uptime beats into Pulse storage
+- `RouterHealthCard` — Livewire card rendering router health with color-coded bars
+- Blade view `mikrotik-laravel::pulse.router-health` — dark/light theme aware
+- Registered automatically when `laravel/pulse` is installed — zero config required
+- Optional: add `laravel/pulse: ^1.0` to your app to enable
+- Publish views: `php artisan vendor:publish --tag=mikrotik-pulse-views`
+
+#### DiagnosticsManager — `MikroTik::diagnostics()`
+
+- `isAlive()` — lightweight bool health check via `/system/identity/print`
+- `ping()` — structured result: `{host, port, connected, alive, latency_ms, error}`
+- `latency(samples)` — averaged N-sample API latency in milliseconds
+- `getRaw(command, params)` — raw protocol words for debugging
+- `connectionInfo()` — `{host, port, connected, protocol: 'API'|'API-SSL'}`
+
+#### ExportManager — `MikroTik::export()` (SSH-based)
+
+- `exportFull(flags)` — full `/export` text via SSH
+- `exportSection(section, flags)` — section-specific export e.g. `/ip/firewall/filter`
+- `parseConfig(raw)` — parses export text into `['section' => ['cmd', ...]]` map
+- `diffConfigs(before, after)` — returns `{added, removed, sections_changed}`
+- Requires: SSH service on router + `MIKROTIK_SSH_KEY` env var + `spatie/ssh` (auto-installed)
+
+#### Generator Streaming
+
+- `RouterosClient::queryStream()` — lazy row-by-row iteration via PHP Generator
+- `PppoeManager::streamSecrets()` / `streamSessions()`
+- `HotspotManager::streamUsers()` / `streamSessions()`
+- `QueueManager::streamQueues()`
+- `DhcpManager::streamLeases()`
+- `SessionMonitor::streamActiveSessions()` — combined PPPoE + Hotspot with `type` key
+
+#### Socket / Timeout Config
+
+- `RouterosClient::configure()` — apply `socket_timeout`, `socket_blocking`, `throw_timeout_exception`
+- `MIKROTIK_SOCKET_TIMEOUT` — socket read timeout (default 30s)
+- `MIKROTIK_SOCKET_BLOCKING` — blocking mode toggle (default true)
+- `MIKROTIK_THROW_TIMEOUT_EXCEPTION` — throw on timeout vs return empty (default true)
+- Timeout detection in `decodeLength()` via `stream_get_meta_data()`
+
+### Dependencies
+
+- Added `spatie/ssh: ^1.8` to `require`
+- Added `laravel/pulse: ^1.0` to `require-dev` and `suggest`
+
+---
+
+## [1.6.0] — 2026-06-24
+
+### Added
+
+- `MikrotikLogger` — centralized PSR-3 logging across all 22 service managers
+- Structured log context: manager name, action, target, router name
+- Log channel and level configurable via `MIKROTIK_LOG_CHANNEL` / `MIKROTIK_LOG_LEVEL`
+- Log enable/disable toggle via `MIKROTIK_LOG_ENABLED`
+- `MikrotikLogger::critical()` — dedicated log method for destructive operations (reboot, delete, kick)
+- `MikrotikLogger::connection()` — connection lifecycle events (connect, disconnect, retry)
+
+---
+
+## [1.5.0] — 2026-06-10
+
+### Added
+
+#### Input Validation
+
+- All 18 writable service managers validate required fields before sending to router
+- `ResourceNotFoundException` — thrown when `getX()` returns no result for a given name/ID
+- `.id` validation in API responses — detects missing IDs from router replies
+- Structured `ValidationException` messages with field names
+
+#### Exception Improvements
+
+- `ConnectionException::routerNotFound()` — named router not in config
+- `ConnectionException::retriesExhausted()` — all retry attempts failed
+- `ApiException::notFound()` — resource not found on router
+- `ApiException::permissionDenied()` — API user lacks permission
+
+---
+
+## [1.4.0] — 2026-05-26
+
+### Added
+
+- PHPStan level 5 static analysis — zero errors
+- `ConnectionException` factory methods — unreachable,
+  authenticationFailed, timeout, routerNotFound, retriesExhausted
+- `ApiException` factory methods — fromTrap, permissionDenied, notFound
+- PHPStan CI job added to pipeline
+- Facade `@method` docblocks fixed — all use statements added
+
+### Fixed
+
+- `MikrotikManager` — inline comments cleaned
+- `MikroTik` Facade — missing use statements added
+
+---
 ## v1.3.0 — 2026-05-22
 - fix: Laravel 13 compatibility — illuminate/support ^13.0
 - fix: orchestra/testbench ^11.0 support
