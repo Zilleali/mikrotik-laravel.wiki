@@ -11,7 +11,10 @@
 
 ### 📦 Versions
 - [All Versions](Versions)
-- [v1.5.0 — Latest](v1.5.0)
+- [v1.8.0 — Latest](v1.8.0)
+- [v1.7.0](v1.5.0)
+- [v1.6.0](v1.5.0)
+- [v1.5.0](v1.5.0)
 - [v1.4.0](v1.4.0)
 - [v1.3.0](v1.3.0)
 - [v1.2.0](v1.2.0)
@@ -29,6 +32,7 @@
 
 ### ⚙️ Guides
 - [Multi-Router Setup](Multi-Router-Setup)
+- [Fleet Management](Fleet-Management) 🆕
 - [SSL Setup](SSL-Setup)
 - [Caching](Caching)
 - [Rate Limiting](Rate-Limiting)
