@@ -1,6 +1,6 @@
 # zilleali/mikrotik-laravel
 
-> MikroTik RouterOS API for Laravel — Built by an MTCNA-certified ISP engineer.
+> MikroTik RouterOS API for Laravel — Built by an MTCNA & MTCRE-certified ISP engineer.
 
 ## Quick Install
 
