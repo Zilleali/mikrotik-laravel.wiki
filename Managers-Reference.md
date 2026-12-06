@@ -8,15 +8,15 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 
 | Manager | Facade Method | Since | Description |
 |---|---|---|---|
-| PppoeManager | `MikroTik::pppoe()` | v1.0.0 | PPPoE secrets, profiles, sessions |
-| HotspotManager | `MikroTik::hotspot()` | v1.0.0 | Hotspot users, vouchers, active hosts |
+| PppoeManager | `MikroTik::pppoe()` | v1.0.0 | PPPoE secrets, profiles, sessions, plan changes, suspend |
+| HotspotManager | `MikroTik::hotspot()` | v1.0.0 | Hotspot users, profiles, vouchers, active hosts |
 | QueueManager | `MikroTik::queue()` | v1.0.0 | Simple/tree queues, bulk limits |
 | FirewallManager | `MikroTik::firewall()` | v1.0.0 | Filter, NAT, mangle, address lists |
 | SystemManager | `MikroTik::system()` | v1.0.0 | Resources, health, logs, ping |
 | InterfaceManager | `MikroTik::interfaces()` | v1.0.0 | Traffic, VLANs, enable/disable |
-| DhcpManager | `MikroTik::dhcp()` | v1.0.0 | Leases, servers, static conversion |
-| WirelessManager | `MikroTik::wireless()` | v1.0.0 | Registration table, access list |
-| IpPoolManager | `MikroTik::ipPool()` | v1.0.0 | Pools, used addresses |
+| DhcpManager | `MikroTik::dhcp()` | v1.0.0 | Leases, static leases, servers |
+| WirelessManager | `MikroTik::wireless()` | v1.0.0 | Registration table, access list — legacy wireless and RouterOS 7 WiFi |
+| IpPoolManager | `MikroTik::ipPool()` | v1.0.0 | Pools, used addresses, utilization |
 | RadiusManager | `MikroTik::radius()` | v1.0.0 | Servers, incoming CoA |
 | RouterUserManager | `MikroTik::routerUsers()` | v1.0.0 | Users, groups, sessions |
 | VpnManager | `MikroTik::vpn()` | v1.0.0 | WireGuard, L2TP, PPTP |
@@ -30,6 +30,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | SyslogManager | `MikroTik::syslog()` | v1.2.0 | Remote logging, rules |
 | SessionMonitor | `MikroTik::sessionMonitor()` | v1.2.0 | PPPoE + Hotspot session tracking |
 | UsageTracker | `MikroTik::usageTracker()` | v1.2.0 | Per-user bandwidth monitoring |
+| DiagnosticsManager | `MikroTik::diagnostics()` | v1.7.0 | Health check, API latency, connection info |
+| ExportManager | `MikroTik::export()` | v1.7.0 | SSH config export and diff |
 | FleetManager | `MikroTik::fleet()` | v1.8.0 | Multi-router health, session lookup, kicks, groups |
 
 ---
@@ -44,6 +46,29 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | CachingProxy | `Support` | v1.0.0 | TTL caching layer |
 | RateLimiter | `Support` | v1.2.0 | API call throttling |
 | FleetResult | `Support` | v1.8.0 | Per-router results and failures from fleet operations |
+
+---
+
+## Lookups: `getX()` vs `findX()` *(v1.9.0)*
+
+Every lookup that can come back empty has two forms:
+
+| Method | Not found | Use when |
+|---|---|---|
+| `findX()` | returns `null` | "not found" is a normal outcome |
+| `getX()` | returns `null` in 1.x, **throws `ResourceNotFoundException` from v2.0** | the resource must exist |
+
+```php
+// Normal outcome — may be null
+if ($secret = MikroTik::pppoe()->findSecret('ali-home')) {
+    // ...
+}
+
+// Must exist — in v2.0 this throws instead of returning null
+$secret = MikroTik::pppoe()->getSecret('ali-home');
+```
+
+To prepare for v2.0, switch `if (! $x = ...->getX())` checks to `findX()`. `SystemManager::getTemperature()` is not affected — `null` means the router has no sensor.
 
 ---
 
@@ -63,10 +88,21 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `bulkEnable($names)` | Enable multiple secrets |
 | `bulkDisable($names)` | Disable multiple secrets |
 | `getActiveSessions()` | All active PPPoE sessions |
-| `getSessionByIp($ip)` | Session by IP address |
+| `getSecretByIp($ip)` | Session by IP address |
 | `kickSession($name)` | Disconnect user session |
 | `bulkKick($names)` | Disconnect multiple sessions |
 | `getProfiles()` | All PPPoE profiles |
+| `findSecret($name)` | Like `getSecret()` but returns `null` when not found *(v1.9.0)* |
+| `updateSecret($name, $data)` | Update an existing PPPoE secret by username |
+| `findSecretByIp($ip)` | Like `getSecretByIp()` but returns `null` when not found *(v1.9.0)* |
+| `changeProfile($name, $profile, $kick)` | Move a subscriber to another profile (plan upgrade / downgrade) *(v1.9.0)* |
+| `bulkChangeProfile($names, $profile, $kick)` | Change the profile of many subscribers, continuing past failures *(v1.9.0)* |
+| `suspend($name)` | Suspend a subscriber: disable the secret and disconnect any live session *(v1.9.0)* |
+| `unsuspend($name)` | Restore a suspended subscriber by re-enabling the secret *(v1.9.0)* |
+| `getSecretsByProfile($profile)` | Get every secret assigned to a profile — e.g. all subscribers on a plan *(v1.9.0)* |
+| `createProfile($data)` | Create a new PPPoE profile (bandwidth plan) |
+| `streamSecrets()` | Stream PPPoE secrets (users) one row at a time |
+| `streamSessions()` | Stream active PPPoE sessions one row at a time |
 
 ---
 
@@ -87,6 +123,14 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `kickHost($name)` | Disconnect active host |
 | `generateVouchers($count, $profile, $prefix)` | Generate vouchers |
 | `getProfiles()` | All hotspot profiles |
+| `findUser($name)` | Like `getUser()` but returns `null` when not found *(v1.9.0)* |
+| `updateUser($name, $data)` | Update an existing hotspot user |
+| `kickUser($name)` | Disconnect EVERY active session of a hotspot user *(v1.9.0)* |
+| `createProfile($data)` | Create a new hotspot user profile |
+| `updateProfile($name, $data)` | Update a hotspot user profile — e.g. change a plan's rate-limit *(v1.9.0)* |
+| `deleteProfile($name)` | Delete a hotspot user profile *(v1.9.0)* |
+| `streamUsers()` | Stream hotspot users one row at a time |
+| `streamSessions()` | Stream active hotspot sessions one row at a time |
 
 ---
 
@@ -98,8 +142,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | Method | Description |
 |---|---|
 | `getSimpleQueues()` | All simple queues |
-| `getQueue($name)` | Single queue by name |
-| `createQueue($data)` | Create new queue |
+| `getSimpleQueue($name)` | Single queue by name |
+| `createSimpleQueue($data)` | Create new queue |
 | `updateQueue($name, $data)` | Update queue |
 | `deleteQueue($name)` | Delete queue |
 | `setLimit($name, $upload, $download)` | Set bandwidth limit |
@@ -107,6 +151,9 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `enableQueue($name)` | Enable queue |
 | `disableQueue($name)` | Disable queue |
 | `getTreeQueues()` | All tree queues |
+| `findSimpleQueue($name)` | Like `getSimpleQueue()` but returns `null` when not found *(v1.9.0)* |
+| `createTreeQueue($data)` | Create a new tree queue |
+| `streamQueues()` | Stream simple queues one row at a time |
 
 ---
 
@@ -127,6 +174,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `addToAddressList($ip, $list, $comment)` | Add IP to list |
 | `removeFromAddressList($ip, $list)` | Remove IP from list |
 | `isIpInList($ip, $list)` | Check if IP is in list |
+| `removeFilterRule($id)` | Remove a firewall filter rule by its RouterOS ID |
+| `getAddressList($listName)` | Get all entries from a specific address list |
 
 ---
 
@@ -145,6 +194,13 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getUptime()` | Router uptime string |
 | `ping($host)` | Ping from router |
 | `reboot()` | Reboot router |
+| `getFreeMemory()` | Get free memory in bytes |
+| `getTotalMemory()` | Get total memory in bytes |
+| `getVersion()` | Get RouterOS firmware version string |
+| `getTemperature()` | Get board temperature in Celsius as integer |
+| `setIdentity($name)` | Set the router's identity (hostname) |
+| `getLogsByTopic($topic, $limit)` | Get log entries filtered by topic |
+| `isReachable($address)` | Check if a host is reachable from the router |
 
 ---
 
@@ -159,11 +215,12 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getInterface($name)` | Single interface |
 | `getRunningInterfaces()` | Running interfaces only |
 | `getDisabledInterfaces()` | Disabled interfaces only |
-| `getVlanInterfaces()` | VLAN interfaces only |
+| `getVlans()` | VLAN interfaces only |
 | `getEthernetInterfaces()` | Ethernet interfaces only |
 | `enableInterface($name)` | Enable interface |
 | `disableInterface($name)` | Disable interface |
 | `getTraffic($name)` | TX/RX traffic stats |
+| `findInterface($name)` | Like `getInterface()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -177,27 +234,37 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getLeases()` | All DHCP leases |
 | `getLeaseByMac($mac)` | Lease by MAC address |
 | `getLeaseByIp($ip)` | Lease by IP address |
-| `makeStatic($mac)` | Convert lease to static |
+| `makeLeaseStatic($mac)` | Convert lease to static |
 | `deleteLease($mac)` | Delete lease |
 | `getServers()` | All DHCP servers |
-| `getActiveLeaseCount()` | Count active leases |
+| `getActiveLeasesCount()` | Count active leases |
+| `findLeaseByMac($mac)` | Like `getLeaseByMac()` but returns `null` when not found *(v1.9.0)* |
+| `findLeaseByIp($ip)` | Like `getLeaseByIp()` but returns `null` when not found *(v1.9.0)* |
+| `addStaticLease($ip, $mac, $server, $comment)` | Reserve an IP for a device — create a static DHCP lease *(v1.9.0)* |
+| `enableServer($name)` | Enable a DHCP server by name *(v1.9.0)* |
+| `disableServer($name)` | Disable a DHCP server by name — clients stop getting leases from it *(v1.9.0)* |
+| `streamLeases()` | Stream DHCP leases one row at a time |
 
 ---
 
 ## WirelessManager
 
 **Facade:** `MikroTik::wireless()`  
-**Since:** v1.0.0
+**Since:** v1.0.0 — RouterOS 7 WiFi support since v1.9.0
+
+Works with the legacy `/interface/wireless` package and the RouterOS 7 WiFi package (`/interface/wifi`, `/interface/wifiwave2` on 7.12 and earlier). The driver is detected per router on first use; force one with `MIKROTIK_WIRELESS_DRIVER` (`auto` | `wireless` | `wifi` | `wifiwave2`) — see [Configuration](Configuration). On the WiFi package, registration rows also expose `signal` as `signal-strength`.
 
 | Method | Description |
 |---|---|
 | `getInterfaces()` | Wireless interfaces |
 | `getRegistrationTable()` | Connected clients |
-| `getClientsByInterface($iface)` | Clients on interface |
-| `getClientCount()` | Total connected clients |
+| `getRegistrationByInterface($iface)` | Clients on interface |
+| `getConnectedClientsCount()` | Total connected clients |
 | `getAccessList()` | Access list entries |
 | `addToAccessList($mac)` | Add MAC to access list |
 | `removeFromAccessList($mac)` | Remove MAC from list |
+| `getDriver()` | The wireless stack this manager talks to: wireless | wifi | wifiwave2 *(v1.9.0)* |
+| `isWifiPackage()` | True when the router uses the RouterOS 7 WiFi package (wifi / wifiwave2) *(v1.9.0)* |
 
 ---
 
@@ -213,7 +280,11 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `createPool($data)` | Create new pool |
 | `deletePool($name)` | Delete pool |
 | `getUsedAddresses($pool)` | Used addresses in pool |
-| `getUsedAddressCount($pool)` | Count used addresses |
+| `getUsedCount($pool)` | Count used addresses |
+| `findPool($name)` | Like `getPool()` but returns `null` when not found *(v1.9.0)* |
+| `getUtilization($poolName)` | Pool utilization — how full a pool is. Use it to alert before *(v1.9.0)* |
+| `getAllUtilization()` | Utilization of every pool, using two API calls in total *(v1.9.0)* |
+| `countRangeAddresses($ranges)` | Count the IPv4 addresses described by a RouterOS `ranges` value *(v1.9.0)* |
 
 ---
 
@@ -225,13 +296,16 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | Method | Description |
 |---|---|
 | `getServers()` | All RADIUS servers |
-| `getServerByAddress($ip)` | Server by IP |
+| `getServer($ip)` | Server by IP |
 | `addServer($data)` | Add RADIUS server |
 | `removeServer($ip)` | Remove server |
 | `enableServer($ip)` | Enable server |
 | `disableServer($ip)` | Disable server |
 | `isServerActive($ip)` | Check if server active |
 | `getIncomingConfig()` | CoA incoming config |
+| `findServer($address)` | Like `getServer()` but returns `null` when not found *(v1.9.0)* |
+| `updateServer($address, $data)` | Update an existing RADIUS server configuration |
+| `enableIncoming()` | Enable RADIUS incoming (CoA / Disconnect-Message) |
 
 ---
 
@@ -252,6 +326,9 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getGroups()` | All user groups |
 | `getActiveSessions()` | Active Winbox/SSH/API sessions |
 | `isUserActive($name)` | Check if user has active session |
+| `findUser($name)` | Like `getUser()` but returns `null` when not found *(v1.9.0)* |
+| `updateUser($name, $data)` | Update a router user's properties |
+| `addGroup($name, $policy)` | Add a custom user group with specific policies |
 
 ---
 
@@ -264,13 +341,14 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 |---|---|
 | `getWireGuardInterfaces()` | WireGuard interfaces |
 | `getWireGuardPeers()` | All WireGuard peers |
-| `getPeersByInterface($iface)` | Peers on interface |
+| `getWireGuardPeersByInterface($iface)` | Peers on interface |
 | `addWireGuardPeer($data)` | Add WireGuard peer |
 | `removeWireGuardPeer($key)` | Remove peer by public key |
 | `getL2tpSessions()` | Active L2TP sessions |
 | `getL2tpSecrets()` | L2TP secrets |
 | `getPptpSessions()` | Active PPTP sessions |
-| `getTotalActiveSessions()` | Total VPN sessions |
+| `getActiveVpnCount()` | Total VPN sessions |
+| `getConnectedWireGuardCount()` | Get count of connected WireGuard peers |
 
 ---
 
@@ -294,6 +372,7 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getBridgeHostsByBridge($bridge)` | Hosts on bridge |
 | `getBridgeFilters()` | L2 filter rules |
 | `addBridgeFilter($data)` | Add filter rule |
+| `findBridge($name)` | Like `getBridge()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -314,6 +393,7 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `removeAddress($address)` | Remove address |
 | `enableAddress($address)` | Enable address |
 | `disableAddress($address)` | Disable address |
+| `findAddress($address)` | Like `getAddress()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -334,6 +414,10 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `addStaticArp($ip, $mac, $iface, $comment)` | Add static entry |
 | `removeArp($ip)` | Remove entry |
 | `flushArpCache()` | Flush dynamic entries |
+| `findArpByIp($ip)` | Like `getArpByIp()` but returns `null` when not found *(v1.9.0)* |
+| `findArpByMac($mac)` | Like `getArpByMac()` but returns `null` when not found *(v1.9.0)* |
+| `findMacByIp($ip)` | Like `getMacByIp()` but returns `null` when not found *(v1.9.0)* |
+| `findIpByMac($mac)` | Like `getIpByMac()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -358,6 +442,7 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `removeStaticEntry($name)` | Remove entry |
 | `blockDomain($domain, $comment)` | Block domain |
 | `unblockDomain($domain)` | Unblock domain |
+| `findStaticEntry($name)` | Like `getStaticEntry()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -378,6 +463,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `removeRoute($dst)` | Remove route |
 | `enableRoute($dst)` | Enable route |
 | `disableRoute($dst)` | Disable route |
+| `findDefaultRoute()` | Like `getDefaultRoute()` but returns `null` when not found *(v1.9.0)* |
+| `findRouteByDestination($destination)` | Like `getRouteByDestination()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -423,6 +510,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `addScheduler($name, $onEvent, $interval, $startTime, $comment)` | Add scheduler |
 | `updateScheduler($name, $data)` | Update scheduler |
 | `removeScheduler($name)` | Remove scheduler |
+| `findScript($name)` | Like `getScript()` but returns `null` when not found *(v1.9.0)* |
+| `findScheduler($name)` | Like `getScheduler()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -444,6 +533,7 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `addRule($topics, $action)` | Add rule |
 | `removeRule($topics, $action)` | Remove rule |
 | `setupRemoteSyslog($name, $ip, $port, $topics)` | One-call setup |
+| `findTarget($name)` | Like `getTarget()` but returns `null` when not found *(v1.9.0)* |
 
 ---
 
@@ -463,6 +553,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getSessionsLongerThan($minutes)` | Sessions by uptime |
 | `getSessionsByIp($ip)` | Sessions by IP |
 | `getSummary()` | NOC dashboard summary |
+| `findUserSession($username)` | Like `getUserSession()` but returns `null` when not found *(v1.9.0)* |
+| `streamActiveSessions()` | Stream all active sessions (PPPoE + Hotspot combined) one row at a time |
 
 ---
 
@@ -481,6 +573,36 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `getTotalNetworkUsage()` | Network totals |
 | `bytesToMb($bytes)` | Convert bytes to MB |
 | `bytesToGb($bytes)` | Convert bytes to GB |
+| `findPppoeUserUsage($username)` | Like `getPppoeUserUsage()` but returns `null` when not found *(v1.9.0)* |
+
+---
+
+## DiagnosticsManager
+
+**Facade:** `MikroTik::diagnostics()`  
+**Since:** v1.7.0 — details: [v1.7.0](v1.7.0)
+
+| Method | Description |
+|---|---|
+| `isAlive()` | `true` when the router answers the API |
+| `ping()` | Host, port, connected, alive, latency and error in one array |
+| `latency($samples)` | Average API round-trip in ms |
+| `getRaw($command, $params)` | Raw protocol words for a command |
+| `connectionInfo()` | Protocol (API / API-SSL), host and port |
+
+---
+
+## ExportManager
+
+**Facade:** `MikroTik::export()`  
+**Since:** v1.7.0 — uses SSH, not the API port; details: [v1.7.0](v1.7.0)
+
+| Method | Description |
+|---|---|
+| `exportFull($flags)` | Full `/export` of the router config |
+| `exportSection($section, $flags)` | Export one section, e.g. `/ip/firewall/filter` |
+| `parseConfig($raw)` | Parse an export into sections |
+| `diffConfigs($before, $after)` | Added / removed lines and changed sections |
 
 ---
 
@@ -503,6 +625,8 @@ Complete reference for the managers available in `zilleali/mikrotik-laravel`.
 | `findSessionByIp($ip)` | Router(s) an IP is active on |
 | `findHotspotSession($username)` | Router(s) a Hotspot user is on |
 | `kickPppoeEverywhere($username)` | Kick user on every router — logged critical |
+| `except($names)` | Exclude the given routers from the current selection |
+| `unreachable()` | Router names that failed to respond |
 
 ---
 

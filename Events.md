@@ -86,10 +86,30 @@ MikroTik::dispatchSessionDisconnected(
 **Event properties:**
 ```php
 $event->username; // 'ali-home'
-$event->router;   // 'default'
+$event->router;   // router the session was dropped on, e.g. 'default' or 'branch'
+$event->service;  // 'pppoe' or 'hotspot'
 $event->ip;       // '10.0.0.1' or null
 $event->uptime;   // '2h14m' or null
-$event->reason;   // 'manual', 'timeout', 'idle', etc.
+$event->reason;   // see table below
+```
+
+**Fired automatically by `PppoeManager`** whenever it drops a live session:
+
+| Method | `reason` |
+|---|---|
+| `kickSession($name)` | `manual` |
+| `suspend($name)` *(v1.9.0)* | `suspended` |
+| `changeProfile($name, $profile)` *(v1.9.0)* | `profile-changed` |
+
+`$event->router` is the router the call ran on — `MikroTik::on('branch')`, a one-shot `MikroTik::router('branch')`, or each router of `MikroTik::fleet()`. *(Before v1.9.0 these automatic events always reported `default`.)*
+
+```php
+Event::listen(SessionDisconnected::class, function (SessionDisconnected $event) {
+    if ($event->reason === 'suspended') {
+        Subscriber::where('username', $event->username)
+            ->update(['status' => 'suspended', 'nas' => $event->router]);
+    }
+});
 ```
 
 ---
