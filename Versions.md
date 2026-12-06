@@ -4,6 +4,7 @@ All released versions of `zilleali/mikrotik-laravel`.
 
 | Version | Release Date | Highlights | Install |
 |---|---|---|---|
+| [v1.8.1](v1.8.1) | 2026-12-06 | Security dependency refresh, Dependabot targets develop | `^1.8.1` |
 | [v1.8.0](v1.8.0) | 2026-10-04 | Fleet management — all routers from one place | `^1.8.0` |
 | [v1.7.0](v1.7.0) | 2026-07-04 | MikrotikFake, Pulse card, Diagnostics, SSH export | `^1.7.0` |
 | [v1.6.0](v1.6.0) | 2026-06-24 | Centralized logging (MikrotikLogger) | `^1.6.0` |
@@ -21,6 +22,7 @@ All released versions of `zilleali/mikrotik-laravel`.
 composer require zilleali/mikrotik-laravel
 
 # Specific version
+composer require zilleali/mikrotik-laravel:^1.8.1
 composer require zilleali/mikrotik-laravel:^1.8.0
 composer require zilleali/mikrotik-laravel:^1.7.0
 ```
